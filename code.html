@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Security Vulnerability Scanner</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .vulnerable { background-color: #fee2e2; border-left: 4px solid #ef4444; }
+        .safe { background-color: #dcfce7; border-left: 4px solid #22c55e; }
+        .loading { display: none; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <header class="text-center mb-12">
+            <h1 class="text-4xl font-bold text-gray-800 mb-4">Web Security Scanner</h1>
+            <p class="text-xl text-gray-600">Check URLs for SQL Injection and XSS vulnerabilities</p>
+        </header>
+
+        <main class="max-w-3xl mx-auto bg-white rounded-xl shadow-md overflow-hidden p-6">
+            <div class="mb-8">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-4">URL Scanner</h2>
+                <form id="scanForm" class="space-y-4">
+                    <div>
+                        <label for="targetUrl" class="block text-sm font-medium text-gray-700 mb-1">
+                            Enter URL to scan (include http:// or https://):
+                        </label>
+                        <input type="url" id="targetUrl" class="w-full px-4 py-2 border border-gray-300 rounded-lg" 
+                               placeholder="https://example.com/page?param=value" required>
+                    </div>
+                    
+                    <div class="flex flex-wrap gap-4">
+                        <div class="flex items-center">
+                            <input type="checkbox" id="checkSql" class="h-4 w-4 text-blue-600" checked>
+                            <label for="checkSql" class="ml-2 block text-sm text-gray-700">Check SQL Injection</label>
+                        </div>
+                        <div class="flex items-center">
+                            <input type="checkbox" id="checkXss" class="h-4 w-4 text-blue-600" checked>
+                            <label for="checkXss" class="ml-2 block text-sm text-gray-700">Check XSS</label>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition">
+                        Scan Website
+                    </button>
+                </form>
+            </div>
+
+            <div id="loading" class="loading text-center py-8">
+                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                <p>Scanning website. This may take a moment...</p>
+            </div>
+
+            <div id="results" class="hidden">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-4">Scan Results</h2>
+                <div class="mb-6">
+                    <h3 class="text-lg font-medium text-gray-700 mb-2">Scanned URL:</h3>
+                    <p id="scannedUrl" class="bg-gray-100 p-2 rounded break-all"></p>
+                </div>
+                
+                <div id="sqlResults" class="mb-6 p-4 rounded hidden">
+                    <div class="flex items-center mb-2">
+                        <h3 class="text-lg font-medium text-gray-700">SQL Injection</h3>
+                        <span id="sqlStatus" class="ml-2 px-2 py-1 text-xs font-semibold rounded-full"></span>
+                    </div>
+                    <div id="sqlDetails" class="text-sm text-gray-600"></div>
+                </div>
+                
+                <div id="xssResults" class="p-4 rounded hidden">
+                    <div class="flex items-center mb-2">
+                        <h3 class="text-lg font-medium text-gray-700">XSS Vulnerabilities</h3>
+                        <span id="xssStatus" class="ml-2 px-2 py-1 text-xs font-semibold rounded-full"></span>
+                    </div>
+                    <div id="xssDetails" class="text-sm text-gray-600"></div>
+                </div>
+            </div>
+        </main>
+
+        <div class="max-w-3xl mx-auto mt-8 bg-white rounded-xl shadow-md overflow-hidden p-6">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-4">About This Tool</h2>
+            <div class="prose prose-sm text-gray-600">
+                <p>This security scanner checks websites for two common vulnerabilities:</p>
+                <ul>
+                    <li><strong>SQL Injection</strong>: Detects URL parameters that could allow database access</li>
+                    <li><strong>Cross-Site Scripting (XSS)</strong>: Identifies parameters that could execute malicious JavaScript</li>
+                </ul>
+                <p class="mt-4"><em>Note:</em> This scanner performs basic tests on the URL structure only. For comprehensive security testing, professional tools and manual review are recommended.</p>
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-gray-800 text-white text-center py-6 mt-12">
+        <div class="container mx-auto px-4">
+            <p>&copy; 2023 Web Security Scanner | Educational Tool Only</p>
+        </div>
+    </footer>
+
+    <script>
+        document.getElementById('scanForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const url = document.getElementById('targetUrl').value;
+            const checkSql = document.getElementById('checkSql').checked;
+            const checkXss = document.getElementById('checkXss').checked;
+            
+            // Show loading state
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('results').classList.add('hidden');
+            
+            // Simulate scanning (in a real implementation, this would be an actual scan)
+            setTimeout(() => {
+                showResults(url, checkSql, checkXss);
+                document.getElementById('loading').style.display = 'none';
+            }, 1500);
+        });
+        
+        function showResults(url, checkSql, checkXss) {
+            document.getElementById('scannedUrl').textContent = url;
+            
+            // Extract URL parameters for analysis
+            const urlObj = new URL(url);
+            const params = urlObj.searchParams;
+            
+            // SQL Injection Check
+            if (checkSql) {
+                const sqlResults = checkForSqlInjection(url);
+                displaySqlResults(sqlResults);
+            } else {
+                document.getElementById('sqlResults').classList.add('hidden');
+            }
+            
+            // XSS Check
+            if (checkXss) {
+                const xssResults = checkForXss(url);
+                displayXssResults(xssResults);
+            } else {
+                document.getElementById('xssResults').classList.add('hidden');
+            }
+            
+            document.getElementById('results').classList.remove('hidden');
+        }
+        
+        function checkForSqlInjection(url) {
+            const sqlKeywords = ['select', 'insert', 'update', 'delete', 'drop', 'union', 'exec', 'xp_', '--', '/*', 'waitfor'];
+            const dangerousChars = ["'", "\"", ";", "--", "#"];
+            const params = new URL(url).searchParams;
+            
+            let vulnerableParams = [];
+            
+            params.forEach((value, key) => {
+                const lowerValue = value.toLowerCase();
+                
+                // Check for SQL keywords in parameter values
+                const hasKeyword = sqlKeywords.some(kw => lowerValue.includes(kw));
+                
+                // Check for dangerous characters
+                const hasDangerousChar = dangerousChars.some(char => value.includes(char));
+                
+                if (hasKeyword || hasDangerousChar) {
+                    vulnerableParams.push({
+                        parameter: key,
+                        value: value,
+                        indicators: [
+                            ...(hasKeyword ? ['SQL keywords'] : []),
+                            ...(hasDangerousChar ? ['Dangerous characters'] : [])
+                        ]
+                    });
+                }
+            });
+            
+            return {
+                isVulnerable: vulnerableParams.length > 0,
+                vulnerableParams: vulnerableParams,
+                testedParams: Array.from(params.keys())
+            };
+        }
+        
+        function checkForXss(url) {
+            const xssPatterns = ['<script>', 'javascript:', 'onerror=', 'onload=', 'onmouseover='];
+            const dangerousChars = ['<', '>', "'", '"', '&', '(', ')', ';'];
+            const params = new URL(url).searchParams;
+            
+            let vulnerableParams = [];
+            
+            params.forEach((value, key) => {
+                const lowerValue = value.toLowerCase();
+                
+                // Check for XSS patterns in parameter values
+                const hasPattern = xssPatterns.some(p => lowerValue.includes(p));
+                
+                // Check for dangerous HTML/JS characters
+                const hasDangerousChar = dangerousChars.some(char => value.includes(char));
+                
+                if (hasPattern || hasDangerousChar) {
+                    vulnerableParams.push({
+                        parameter: key,
+                        value: value,
+                        indicators: [
+                            ...(hasPattern ? ['XSS patterns'] : []),
+                            ...(hasDangerousChar ? ['Dangerous characters'] : [])
+                        ]
+                    });
+                }
+            });
+            
+            return {
+                isVulnerable: vulnerableParams.length > 0,
+                vulnerableParams: vulnerableParams,
+                testedParams: Array.from(params.keys())
+            };
+        }
+        
+        function displaySqlResults(results) {
+            const sqlResultsDiv = document.getElementById('sqlResults');
+            const sqlStatus = document.getElementById('sqlStatus');
+            const sqlDetails = document.getElementById('sqlDetails');
+            
+            sqlResultsDiv.classList.remove('hidden', 'safe', 'vulnerable');
+            
+            if (results.isVulnerable) {
+                sqlResultsDiv.classList.add('vulnerable');
+                sqlStatus.textContent = 'Vulnerable';
+                sqlStatus.className = 'ml-2 px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800';
+                
+                let detailsHtml = '<p class="font-medium mb-2">Potential SQL injection points detected:</p><ul class="list-disc pl-5">';
+                
+                results.vulnerableParams.forEach(param => {
+                    detailsHtml += `<li>
+                        <span class="font-medium">Parameter:</span> ${param.parameter}<br>
+                        <span class="font-medium">Value:</span> ${escapeHtml(param.value)}<br>
+                        <span class="font-medium">Indicators:</span> ${param.indicators.join(', ')}
+                    </li>`;
+                });
+                
+                detailsHtml += '</ul>';
+                
+                sqlDetails.innerHTML = detailsHtml;
+            } else {
+                sqlResultsDiv.classList.add('safe');
+                sqlStatus.textContent = 'Secure';
+                sqlStatus.className = 'ml-2 px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800';
+                
+                sqlDetails.innerHTML = `<p>No SQL injection vectors detected in ${results.testedParams.length} parameter${results.testedParams.length !== 1 ? 's' : ''}.</p>`;
+            }
+        }
+        
+        function displayXssResults(results) {
+            const xssResultsDiv = document.getElementById('xssResults');
+            const xssStatus = document.getElementById('xssStatus');
+            const xssDetails = document.getElementById('xssDetails');
+            
+            xssResultsDiv.classList.remove('hidden', 'safe', 'vulnerable');
+            
+            if (results.isVulnerable) {
+                xssResultsDiv.classList.add('vulnerable');
+                xssStatus.textContent = 'Vulnerable';
+                xssStatus.className = 'ml-2 px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800';
+                
+                let detailsHtml = '<p class="font-medium mb-2">Potential XSS vectors detected:</p><ul class="list-disc pl-5">';
+                
+                results.vulnerableParams.forEach(param => {
+                    detailsHtml += `<li>
+                        <span class="font-medium">Parameter:</span> ${param.parameter}<br>
+                        <span class="font-medium">Value:</span> ${escapeHtml(param.value)}<br>
+                        <span class="font-medium">Indicators:</span> ${param.indicators.join(', ')}
+                    </li>`;
+                });
+                
+                detailsHtml += '</ul><p class="mt-2">Try injecting this test payload to confirm: <code>javascript:alert(\'XSS\')</code></p>';
+                
+                xssDetails.innerHTML = detailsHtml;
+            } else {
+                xssResultsDiv.classList.add('safe');
+                xssStatus.textContent = 'Secure';
+                xssStatus.className = 'ml-2 px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800';
+                
+                xssDetails.innerHTML = `<p>No XSS vectors detected in ${results.testedParams.length} parameter${results.testedParams.length !== 1 ? 's' : ''}.</p>`;
+            }
+        }
+        
+        function escapeHtml(unsafe) {
+            return unsafe
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>
